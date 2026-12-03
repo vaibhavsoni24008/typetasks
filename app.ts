@@ -1,53 +1,110 @@
-import { Task, TaskStatus, addTask, advanceTask, deleteTask, filterByStatus } from "./model.js";
 
-let tasks: Task[] = [];
+import {
+  Task,
+  TaskStatus,
+  addTask,
+  advanceTask,
+  deleteTask,
+  filterByStatus
+} from "./model.js";
+
+// Load saved tasks from localStorage
+let tasks: Task[] = JSON.parse(
+  localStorage.getItem("typetasks") || "[]"
+);
+
 let currentFilter: "all" | TaskStatus = "all";
 
-// Type-safe DOM element casting
+// DOM elements
 const titleInput = document.getElementById("title") as HTMLInputElement;
 const addBtn = document.getElementById("add-btn") as HTMLButtonElement;
 const taskList = document.getElementById("task-list") as HTMLUListElement;
 const filterChips = document.getElementById("filter-chips") as HTMLDivElement;
 
+// Save tasks in browser storage
+function saveTasks(): void {
+  localStorage.setItem("typetasks", JSON.stringify(tasks));
+}
+
+// Add a new task
 function handleAddTask(): void {
   const title = titleInput.value.trim();
-  if (!title) return;
+
+  if (!title) {
+    titleInput.focus();
+    return;
+  }
 
   tasks = addTask(tasks, title);
   titleInput.value = "";
+
+  saveTasks();
   render();
 }
 
+// Add button click
 addBtn.addEventListener("click", handleAddTask);
-titleInput.addEventListener("keypress", (e: KeyboardEvent) => {
-  if (e.key === "Enter") handleAddTask();
+
+// Enter key support
+titleInput.addEventListener("keydown", (e: KeyboardEvent) => {
+  if (e.key === "Enter") {
+    handleAddTask();
+  }
 });
 
+// Filter tasks
 filterChips.addEventListener("click", (e: MouseEvent) => {
   const target = e.target as HTMLElement;
-  if (!target.classList.contains("chip")) return;
 
-  const selectedFilter = target.getAttribute("data-filter") as "all" | TaskStatus;
+  const chip = target.closest(".chip") as HTMLElement | null;
+
+  if (!chip) return;
+
+  const selectedFilter = chip.getAttribute("data-filter") as
+    | "all"
+    | TaskStatus
+    | null;
+
   if (!selectedFilter) return;
 
   currentFilter = selectedFilter;
 
-  Array.from(filterChips.children).forEach((chip) => chip.classList.remove("active"));
-  target.classList.add("active");
+  Array.from(filterChips.children).forEach((element) => {
+    element.classList.remove("active");
+  });
+
+  chip.classList.add("active");
 
   render();
 });
 
+// Render tasks on screen
 function render(): void {
   taskList.innerHTML = "";
 
   const displayedTasks =
-    currentFilter === "all" ? tasks : filterByStatus(tasks, currentFilter);
+    currentFilter === "all"
+      ? tasks
+      : filterByStatus(tasks, currentFilter);
+
+  // Show message when no tasks match
+  if (displayedTasks.length === 0) {
+    const emptyMessage = document.createElement("li");
+    emptyMessage.className = "task-item";
+    emptyMessage.textContent =
+      tasks.length === 0
+        ? "No tasks yet. Add your first task!"
+        : "No tasks found in this category.";
+
+    taskList.appendChild(emptyMessage);
+    return;
+  }
 
   displayedTasks.forEach((task) => {
     const li = document.createElement("li");
     li.className = "task-item";
 
+    // Task information
     const infoDiv = document.createElement("div");
     infoDiv.className = "task-info";
 
@@ -61,33 +118,45 @@ function render(): void {
     infoDiv.appendChild(badge);
     infoDiv.appendChild(titleSpan);
 
+    // Action buttons
     const actionsDiv = document.createElement("div");
     actionsDiv.className = "actions";
 
+    // Advance button
     if (task.status !== "done") {
       const advanceBtn = document.createElement("button");
       advanceBtn.className = "btn-action";
       advanceBtn.textContent = "Advance →";
-      advanceBtn.onclick = () => {
+
+      advanceBtn.addEventListener("click", () => {
         tasks = advanceTask(tasks, task.id);
+        saveTasks();
         render();
-      };
+      });
+
       actionsDiv.appendChild(advanceBtn);
     }
 
+    // Delete button
     const deleteBtn = document.createElement("button");
     deleteBtn.className = "btn-action";
     deleteBtn.textContent = "✕";
-    deleteBtn.onclick = () => {
+    deleteBtn.setAttribute("aria-label", `Delete ${task.title}`);
+
+    deleteBtn.addEventListener("click", () => {
       tasks = deleteTask(tasks, task.id);
+      saveTasks();
       render();
-    };
+    });
+
     actionsDiv.appendChild(deleteBtn);
 
     li.appendChild(infoDiv);
     li.appendChild(actionsDiv);
+
     taskList.appendChild(li);
   });
 }
 
+// Initial render
 render();

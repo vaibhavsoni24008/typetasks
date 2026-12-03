@@ -18,5 +18,8 @@
   "bugs": {
     "url": "https://github.com/MehulK-techie/TypeTasks/issues"
   },
-  "homepage": "https://github.com/MehulK-techie/TypeTasks#readme"
+  "homepage": "https://github.com/MehulK-techie/TypeTasks#readme",
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
 }
