@@ -1,20 +1,89 @@
 import { addTask, advanceTask, deleteTask, filterByStatus } from "./model.js";
-// Load saved tasks from localStorage
-let tasks = JSON.parse(localStorage.getItem("typetasks") || "[]");
-let currentFilter = "all";
-// DOM elements
+const STORAGE_KEY = "typetasks";
 const titleInput = document.getElementById("title");
-const addBtn = document.getElementById("add-btn");
+const addForm = document.getElementById("add-form");
 const taskList = document.getElementById("task-list");
-const filterChips = document.getElementById("filter-chips");
-// Save tasks in browser storage
-function saveTasks() {
-    localStorage.setItem("typetasks", JSON.stringify(tasks));
+const filterControls = document.getElementById("filter-controls");
+const taskCount = document.getElementById("task-count");
+const emptyState = document.getElementById("empty-state");
+function isTaskStatus(value) {
+    return value === "todo" || value === "in-progress" || value === "done";
 }
-// Add a new task
-function handleAddTask() {
+function isTask(value) {
+    if (typeof value !== "object" || value === null)
+        return false;
+    if (!("id" in value) || !("title" in value) || !("status" in value))
+        return false;
+    return (typeof value.id === "number" &&
+        typeof value.title === "string" &&
+        isTaskStatus(value.status));
+}
+function loadTasks() {
+    const savedTasks = localStorage.getItem(STORAGE_KEY);
+    if (savedTasks === null)
+        return [];
+    const parsed = JSON.parse(savedTasks);
+    if (!Array.isArray(parsed) || !parsed.every(isTask)) {
+        throw new Error("Saved tasks are invalid. Clear this site's stored data to continue.");
+    }
+    return parsed;
+}
+let tasks = loadTasks();
+let currentFilter = "all";
+function saveTasks() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+}
+function render() {
+    const visibleTasks = currentFilter === "all" ? tasks : filterByStatus(tasks, currentFilter);
+    taskList.replaceChildren();
+    taskCount.textContent = `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}`;
+    emptyState.hidden = visibleTasks.length > 0;
+    visibleTasks.forEach((task) => {
+        const item = document.createElement("li");
+        item.className = "task-card";
+        const taskDetails = document.createElement("div");
+        taskDetails.className = "task-details";
+        const title = document.createElement("span");
+        title.className = "task-title";
+        title.textContent = task.title;
+        const status = document.createElement("span");
+        status.className = `status-pill status-${task.status}`;
+        status.textContent = task.status === "in-progress" ? "In progress" : task.status;
+        taskDetails.append(title, status);
+        const actions = document.createElement("div");
+        actions.className = "task-actions";
+        if (task.status !== "done") {
+            const advanceButton = document.createElement("button");
+            advanceButton.className = "advance-button";
+            advanceButton.type = "button";
+            advanceButton.textContent = task.status === "todo" ? "Start" : "Complete";
+            advanceButton.setAttribute("aria-label", `${task.status === "todo" ? "Start" : "Complete"} ${task.title}`);
+            advanceButton.addEventListener("click", () => {
+                tasks = advanceTask(tasks, task.id);
+                saveTasks();
+                render();
+            });
+            actions.append(advanceButton);
+        }
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-button";
+        deleteButton.type = "button";
+        deleteButton.textContent = "Remove";
+        deleteButton.setAttribute("aria-label", `Remove ${task.title}`);
+        deleteButton.addEventListener("click", () => {
+            tasks = deleteTask(tasks, task.id);
+            saveTasks();
+            render();
+        });
+        actions.append(deleteButton);
+        item.append(taskDetails, actions);
+        taskList.append(item);
+    });
+}
+addForm.addEventListener("submit", (event) => {
+    event.preventDefault();
     const title = titleInput.value.trim();
-    if (!title) {
+    if (title.length === 0) {
         titleInput.focus();
         return;
     }
@@ -22,91 +91,25 @@ function handleAddTask() {
     titleInput.value = "";
     saveTasks();
     render();
-}
-// Add button click
-addBtn.addEventListener("click", handleAddTask);
-// Enter key support
-titleInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-        handleAddTask();
-    }
+    titleInput.focus();
 });
-// Filter tasks
-filterChips.addEventListener("click", (e) => {
-    const target = e.target;
-    const chip = target.closest(".chip");
-    if (!chip)
+function isTaskFilter(value) {
+    return value === "all" || isTaskStatus(value);
+}
+filterControls.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element))
         return;
-    const selectedFilter = chip.getAttribute("data-filter");
-    if (!selectedFilter)
+    const button = target.closest("[data-filter]");
+    const selectedFilter = button?.dataset.filter ?? null;
+    if (button === null || !isTaskFilter(selectedFilter))
         return;
     currentFilter = selectedFilter;
-    Array.from(filterChips.children).forEach((element) => {
-        element.classList.remove("active");
+    filterControls.querySelectorAll("[data-filter]").forEach((filterButton) => {
+        const isActive = filterButton === button;
+        filterButton.classList.toggle("active", isActive);
+        filterButton.setAttribute("aria-pressed", String(isActive));
     });
-    chip.classList.add("active");
     render();
 });
-// Render tasks on screen
-function render() {
-    taskList.innerHTML = "";
-    const displayedTasks = currentFilter === "all"
-        ? tasks
-        : filterByStatus(tasks, currentFilter);
-    // Show message when no tasks match
-    if (displayedTasks.length === 0) {
-        const emptyMessage = document.createElement("li");
-        emptyMessage.className = "task-item";
-        emptyMessage.textContent =
-            tasks.length === 0
-                ? "No tasks yet. Add your first task!"
-                : "No tasks found in this category.";
-        taskList.appendChild(emptyMessage);
-        return;
-    }
-    displayedTasks.forEach((task) => {
-        const li = document.createElement("li");
-        li.className = "task-item";
-        // Task information
-        const infoDiv = document.createElement("div");
-        infoDiv.className = "task-info";
-        const badge = document.createElement("span");
-        badge.className = `badge ${task.status}`;
-        badge.textContent = task.status;
-        const titleSpan = document.createElement("span");
-        titleSpan.textContent = task.title;
-        infoDiv.appendChild(badge);
-        infoDiv.appendChild(titleSpan);
-        // Action buttons
-        const actionsDiv = document.createElement("div");
-        actionsDiv.className = "actions";
-        // Advance button
-        if (task.status !== "done") {
-            const advanceBtn = document.createElement("button");
-            advanceBtn.className = "btn-action";
-            advanceBtn.textContent = "Advance →";
-            advanceBtn.addEventListener("click", () => {
-                tasks = advanceTask(tasks, task.id);
-                saveTasks();
-                render();
-            });
-            actionsDiv.appendChild(advanceBtn);
-        }
-        // Delete button
-        const deleteBtn = document.createElement("button");
-        deleteBtn.className = "btn-action";
-        deleteBtn.textContent = "✕";
-        deleteBtn.setAttribute("aria-label", `Delete ${task.title}`);
-        deleteBtn.addEventListener("click", () => {
-            tasks = deleteTask(tasks, task.id);
-            saveTasks();
-            render();
-        });
-        actionsDiv.appendChild(deleteBtn);
-        li.appendChild(infoDiv);
-        li.appendChild(actionsDiv);
-        taskList.appendChild(li);
-    });
-}
-// Initial render
 render();
