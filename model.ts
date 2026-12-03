@@ -10,8 +10,12 @@ export interface Task {
 
 let nextId = 1;
 
-// 3. Operation: Add Task
 export function addTask(tasks: Task[], title: string): Task[] {
+  const existingIds = new Set(tasks.map((task) => task.id));
+  while (existingIds.has(nextId)) {
+    nextId++;
+  }
+
   const newTask: Task = {
     id: nextId++,
     title,
@@ -20,22 +24,18 @@ export function addTask(tasks: Task[], title: string): Task[] {
   return [...tasks, newTask];
 }
 
-// 4. Operation: Complete Task
 export function completeTask(tasks: Task[], id: number): Task[] {
   return tasks.map((t) => (t.id === id ? { ...t, status: "done" } : t));
 }
 
-// 5. Operation: Filter by Status
 export function filterByStatus(tasks: Task[], status: TaskStatus): Task[] {
   return tasks.filter((t) => t.status === status);
 }
 
-// 6. Custom Operation: Delete Task
 export function deleteTask(tasks: Task[], id: number): Task[] {
   return tasks.filter((t) => t.id !== id);
 }
 
-// 7. Custom Operation: Advance Task state (todo -> in-progress -> done)
 export function advanceTask(tasks: Task[], id: number): Task[] {
   return tasks.map((t) => {
     if (t.id !== id) return t;
