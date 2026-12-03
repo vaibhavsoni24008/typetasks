@@ -1,6 +1,9 @@
 let nextId = 1;
 // 3. Operation: Add Task
 export function addTask(tasks, title) {
+    while (tasks.some((task) => task.id === nextId)) {
+        nextId++;
+    }
     const newTask = {
         id: nextId++,
         title,

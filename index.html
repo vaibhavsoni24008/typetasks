@@ -1,33 +1,60 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TypeTasks Tracker</title>
-  <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <div class="app-container">
-    <header>
-      <h1>TypeTasks</h1>
-      <p class="subtitle">A Type-Safe Task Tracker</p>
-    </header>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="A calm, no-fuss task planner built with a strongly typed TypeScript model."
+    />
+    <meta name="theme-color" content="#f5f2eb" />
+    <title>Daymark — make room for what matters</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="planner">
+      <header class="masthead">
+        <p class="eyebrow"><span class="sun-mark" aria-hidden="true"></span> YOUR DAILY SPACE</p>
+        <h1>Daymark<span>.</span></h1>
+        <p class="intro">A little clarity for everything on your mind.</p>
+      </header>
 
-    <div class="add-row">
-      <input id="title" type="text" placeholder="Add a task…" />
-      <button id="add-btn">Add Task</button>
-    </div>
+      <form class="composer" id="add-form">
+        <label class="sr-only" for="title">What needs doing?</label>
+        <input
+          id="title"
+          name="title"
+          type="text"
+          placeholder="What needs doing?"
+          autocomplete="off"
+          maxlength="120"
+          required
+        />
+        <button class="add-button" type="submit"><span aria-hidden="true">+</span> Add task</button>
+      </form>
 
-    <div class="filter-bar" id="filter-chips">
-      <button class="chip active" data-filter="all">All</button>
-      <button class="chip" data-filter="todo">Todo</button>
-      <button class="chip" data-filter="in-progress">In-Progress</button>
-      <button class="chip" data-filter="done">Done</button>
-    </div>
+      <section class="list-section" aria-labelledby="list-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">YOUR LIST</p>
+            <h2 id="list-heading">Today, at your pace</h2>
+          </div>
+          <p class="task-count" id="task-count" aria-live="polite">0 tasks</p>
+        </div>
 
-    <ul id="task-list" class="task-list"></ul>
-  </div>
+        <div class="filter-controls" id="filter-controls" role="group" aria-label="Filter tasks">
+          <button class="filter-button active" type="button" data-filter="all" aria-pressed="true">Everything</button>
+          <button class="filter-button" type="button" data-filter="todo" aria-pressed="false">To do</button>
+          <button class="filter-button" type="button" data-filter="in-progress" aria-pressed="false">In progress</button>
+          <button class="filter-button" type="button" data-filter="done" aria-pressed="false">Done</button>
+        </div>
 
-  <script type="module" src="app.js"></script>
-</body>
+        <ul class="task-list" id="task-list" aria-live="polite"></ul>
+        <p class="empty-state" id="empty-state">Nothing here yet. Add one small thing to get started.</p>
+      </section>
+
+      <footer class="footer-note">One thing at a time is still progress.</footer>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
 </html>
